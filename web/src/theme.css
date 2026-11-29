@@ -1,0 +1,464 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800&family=Amiri+Quran&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #07080B;
+  --phone: #0A0B0F;
+  --surface: #0A0B0F;
+  --card: #14161D;
+  --card2: #1B1E27;
+  --line: #242833;
+  --text: #F4F5F8;
+  --muted: #8F95A6;
+  --dim: #8F95A6;
+  --gold: #D8B98A;
+  --gold-soft: #C9B795;
+  --blue: #5B8DEF;
+  --green: #3ECF7A;
+  --border: #242833;
+  --accent: #D8B98A;
+  --radius: 18px;
+  /* Liquid Glass strength multiplier, 0–1 (1 = the design's
+     full-strength glass, 0 = fully clear). The Settings slider
+     (pref setting:glassTransparency — the transparency percent
+     itself) rewrites this variable live from App.tsx as
+     (1 − transparency)². EVERY part of the glass recipe below
+     scales with it — the fill alpha, the white sheen gradient,
+     the top highlight AND the backdrop blur — so raising the
+     transparency genuinely clears the glass (thinner fill, no
+     milky film, less frost) instead of only shifting its tint,
+     which is all a fill-only multiplier ever did (Phase 45 fix:
+     the user dragged the slider and saw colours change but the
+     glass never actually became transparent). */
+  --glass-opacity: 1;
+  --space-surface: var(--card);
+  --space-surface-alt: var(--card2);
+  --space-muted: var(--muted);
+  --space-border: var(--line);
+  --space-accent: var(--gold);
+}
+
+html, body {
+  background: #030304;
+  color: var(--text);
+  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  /* The app must hug the real screen width on every phone: nothing may
+     ever push the page into horizontal scrolling. */
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* Titles/names wrap onto a second line instead of being cut with "…"
+   on narrow phones (replaces Tailwind's truncate across the app). */
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.font-quran { font-family: "Amiri Quran", "Noto Kufi Arabic", serif; }
+.font-ui { font-family: "Noto Kufi Arabic", system-ui, sans-serif; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Phase 29: NO visible scrollbars anywhere in the app — page, screens,
+   sheets, panels, every scrollable container. The browser's default
+   white/grey bar (which in RTL sits on the LEFT edge) made the app
+   feel like a web page inside a browser; the user asked for it gone
+   for good. Scrolling itself keeps working normally everywhere —
+   only the bar's chrome is hidden. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Phase 34: the old .mix-range native-input sliders are gone. The
+   base layer gives every input min-height:2rem, which stretched the
+   4px range track into a fat 32px pill with the thumb stranded at
+   its top corner — the broken look in the user's screenshot («فيه
+   جزء فاضي تحت ومزنوقة فوق»). All sliders (ambient levels, master
+   volume, player volume, sync calibration, mushaf pages) are now the
+   MixSlider component in App.tsx: a drawn 6px track + centred 16px
+   thumb inside a 26px touch lane, identical in every browser. */
+
+/* Tafsir body fade-in when the source or ayah changes */
+@keyframes tafsir-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tafsir-fade { animation: tafsir-fade 0.3s ease; }
+
+/* Phase 8: soft rise-in for the full player / sounds screen / artwork */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-rise { animation: rise-in 0.32s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise { animation: none; }
+  .tafsir-fade { animation: none; }
+}
+
+/* Phase 17: soft screen transitions between tabs / overlays */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-screen { animation: screen-in 0.24s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.anim-sheet { animation: sheet-in 0.26s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-screen, .anim-sheet { animation: none; }
+}
+
+/* Phase 18: calm player motion — a breathing halo behind the surah
+   cover, a very slight float, and a slow-drifting backdrop glow.
+   All three run ONLY while playback is playing (classes are applied
+   conditionally) and are disabled under reduced-motion. */
+@keyframes cover-halo {
+  from { opacity: 0.32; transform: scale(1); }
+  to { opacity: 0.58; transform: scale(1.09); }
+}
+.player-halo { animation: cover-halo 5s ease-in-out infinite alternate; }
+@keyframes cover-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.player-float { animation: cover-float 7s ease-in-out infinite; }
+@keyframes bg-drift {
+  from { transform: translate3d(0, -2%, 0) scale(1); }
+  to { transform: translate3d(0, 3%, 0) scale(1.06); }
+}
+.player-drift { animation: bg-drift 26s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .player-halo, .player-float, .player-drift { animation: none; }
+}
+
+/* Phase 20: after a horizontal cover swipe switches surah, the new
+   cover slides in from the side opposite the swipe (next comes from
+   the right after a leftward swipe, previous from the left). */
+@keyframes cover-in-right {
+  from { opacity: 0; transform: translateX(64px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cover-in-left {
+  from { opacity: 0; transform: translateX(-64px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.cover-in-from-right { animation: cover-in-right 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.cover-in-from-left { animation: cover-in-left 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .cover-in-from-right, .cover-in-from-left { animation: none; }
+}
+
+/* Phase 40: calm motion inside the full player.
+   (a) REMOVED in Phase 41b (quality correction): the play/pause
+   artwork breathing (.cover-scale scale(0.93) ↔ scale(1)) is gone —
+   the user wants the centre cover COMPLETELY still; all motion now
+   lives in the .amb-field backdrop layers (Phase 41 below). The
+   pulsing .player-halo behind the cover went with it; the glow
+   behind the cover is now a static tint at fixed opacity.
+   (b) Surah-change backdrop cross-fade: each new surah's tinted
+   backdrop layer mounts over the previous one and fades in
+   (bg-layer-in) instead of the tint swapping in one frame. */
+@keyframes bg-layer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.bg-layer-in { animation: bg-layer-in 1.5s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .bg-layer-in { animation: none; }
+}
+
+/* Phase 41: the player's LIVING background (user: «الخلفيه الي ورا
+   هي الي تتحرك، الالوان الي ورا بتتحرك ذي apple music... ذي فديو
+   ف الخلفيه»). The motion moves OUT of the artwork — the centre
+   cover no longer floats — and INTO the backdrop: three large,
+   heavily blurred colour fields derived from the surah's own cover
+   palette drift slowly against each other on long offset cycles
+   (27s / 34s / 41s), so the colours behind the player keep
+   travelling like Apple Music's animated album backdrop — a slow
+   video of colour, never a distraction. Transform-only animation
+   (GPU-cheap), frozen under reduced-motion. Colours arrive as the
+   --amb-a/--amb-b/--amb-c custom properties set inline per surah. */
+.amb-field { position: absolute; inset: 0; overflow: hidden; }
+.amb-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  will-change: transform;
+}
+.amb-blob-a {
+  width: 88%;
+  height: 54%;
+  inset-inline-start: -12%;
+  top: -14%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-a) 0%, transparent 68%);
+  opacity: 0.8;
+  animation: amb-drift-a 27s ease-in-out infinite alternate;
+}
+.amb-blob-b {
+  width: 82%;
+  height: 50%;
+  inset-inline-end: -16%;
+  top: 12%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-b) 0%, transparent 68%);
+  opacity: 0.6;
+  animation: amb-drift-b 34s ease-in-out infinite alternate;
+}
+.amb-blob-c {
+  width: 96%;
+  height: 54%;
+  inset-inline-start: 2%;
+  bottom: -22%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-c) 0%, transparent 70%);
+  opacity: 0.55;
+  animation: amb-drift-c 41s ease-in-out infinite alternate;
+}
+@keyframes amb-drift-a {
+  from { transform: translate3d(-3%, 0, 0) scale(1); }
+  to { transform: translate3d(11%, 7%, 0) scale(1.16); }
+}
+@keyframes amb-drift-b {
+  from { transform: translate3d(4%, 2%, 0) scale(1.08); }
+  to { transform: translate3d(-9%, 9%, 0) scale(0.94); }
+}
+@keyframes amb-drift-c {
+  from { transform: translate3d(0, 3%, 0) scale(0.96); }
+  to { transform: translate3d(-6%, -5%, 0) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amb-blob { animation: none; }
+}
+
+/* Phase 31: tiny equalizer bars marking a background sound that is
+   actually playing (ambient screen chips + now-playing strip). Pure
+   CSS, transform-only, and frozen under reduced-motion. */
+@keyframes amb-eq-bounce {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+.amb-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.amb-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: amb-eq-bounce 0.9s ease-in-out infinite;
+}
+.amb-eq i:nth-child(2) { animation-delay: 0.22s; }
+.amb-eq i:nth-child(3) { animation-delay: 0.45s; }
+.amb-eq i:nth-child(4) { animation-delay: 0.12s; }
+@media (prefers-reduced-motion: reduce) {
+  .amb-eq i { animation: none; transform: scaleY(0.7); }
+}
+
+/* Phase 21: a turned mushaf page settles in with a soft fade. */
+@keyframes mushaf-page-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+.mushaf-page-in { animation: mushaf-page-in 0.28s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-page-in { animation: none; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+  button { cursor: pointer; }
+}
+
+/* =====================================================================
+   Liquid Glass redesign + quality pass.
+   The app's surfaces are built from a small set of hex utility classes
+   (cards #14161D, raised #1B1E27, bars/sheets #101218, popovers #1E222C,
+   hairlines #242833/#2A2F3C/#273245). Those utilities live in Tailwind's
+   cascade layer; the unlayered rules below therefore win over them and
+   re-skin every surface app-wide as frosted glass — translucent fill,
+   a soft top sheen, backdrop blur + saturation — over the ambient lit
+   backdrop (.app-ambient) so the glass has something to refract.
+   ===================================================================== */
+
+/* Ambient backdrop for the app column: deep ink with warm gold, cool
+   blue and faint green glows — the light the glass surfaces refract. */
+.app-ambient {
+  background-color: #080a14;
+  background-image:
+    radial-gradient(130% 65% at 85% -5%, rgba(216, 185, 138, 0.3) 0%, transparent 55%),
+    radial-gradient(100% 50% at 8% 22%, rgba(91, 141, 239, 0.26) 0%, transparent 60%),
+    radial-gradient(80% 45% at 95% 62%, rgba(216, 185, 138, 0.14) 0%, transparent 60%),
+    radial-gradient(120% 60% at 50% 108%, rgba(62, 207, 122, 0.18) 0%, transparent 60%),
+    linear-gradient(180deg, #0d1122 0%, #080a14 55%, #070912 100%);
+}
+
+/* Phase 45: on every glass surface below, the sheen gradient, the
+   inset top highlight and the backdrop blur now scale with
+   var(--glass-opacity) alongside the fill — at high transparency
+   the milky film and the frost melt away with the fill, so the
+   glass reads as genuinely clear, not just re-tinted. */
+
+/* Cards — the everyday glass surface. */
+.bg-\[\#14161D\] {
+  background-color: rgba(21, 24, 35, calc(0.44 * var(--glass-opacity)));
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, calc(0.075 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.018 * var(--glass-opacity))) 58%, rgba(255, 255, 255, calc(0.04 * var(--glass-opacity))));
+  -webkit-backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(150%);
+  backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.07 * var(--glass-opacity)));
+}
+
+/* Raised glass — inner tiles, chips, icon buttons, the mini player. */
+.bg-\[\#1B1E27\] {
+  background-color: rgba(27, 30, 39, calc(0.47 * var(--glass-opacity)));
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, calc(0.09 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.02 * var(--glass-opacity))) 60%, rgba(255, 255, 255, calc(0.045 * var(--glass-opacity))));
+  -webkit-backdrop-filter: blur(calc(10px * var(--glass-opacity))) saturate(155%);
+  backdrop-filter: blur(calc(10px * var(--glass-opacity))) saturate(155%);
+}
+.bg-\[\#1B1E27\]\/95 {
+  background-color: rgba(27, 30, 39, calc(0.54 * var(--glass-opacity)));
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, calc(0.09 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.02 * var(--glass-opacity))) 60%);
+  -webkit-backdrop-filter: blur(calc(10px * var(--glass-opacity))) saturate(155%);
+  backdrop-filter: blur(calc(10px * var(--glass-opacity))) saturate(155%);
+}
+
+/* Strong glass — bottom nav, bottom sheets, floating bars. */
+.bg-\[\#101218\] {
+  background-color: rgba(13, 15, 22, calc(0.48 * var(--glass-opacity)));
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, calc(0.1 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.03 * var(--glass-opacity))) 55%, rgba(255, 255, 255, calc(0.05 * var(--glass-opacity))));
+  -webkit-backdrop-filter: blur(calc(12px * var(--glass-opacity))) saturate(170%);
+  backdrop-filter: blur(calc(12px * var(--glass-opacity))) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.1 * var(--glass-opacity)));
+}
+.bg-\[\#101218\]\/95 {
+  background-color: rgba(13, 15, 22, calc(0.42 * var(--glass-opacity)));
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, calc(0.1 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.03 * var(--glass-opacity))) 55%);
+  -webkit-backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(165%);
+  backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(165%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(0.09 * var(--glass-opacity)));
+}
+
+/* Popovers / menus — denser glass so text stays crisp over content. */
+.bg-\[\#1E222C\] {
+  background-color: rgba(24, 27, 38, calc(0.66 * var(--glass-opacity)));
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, calc(0.08 * var(--glass-opacity))), rgba(255, 255, 255, calc(0.02 * var(--glass-opacity))) 60%);
+  -webkit-backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(160%);
+  backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(160%);
+}
+
+/* Fills that stay flat: the active nav pill / skeletons, and the
+   progress-bar tracks — translucent light instead of opaque grey. */
+.bg-\[\#232833\] { background-color: rgba(255, 255, 255, 0.13); }
+.bg-\[\#262B36\] { background-color: rgba(255, 255, 255, 0.09); }
+
+/* Hairlines become light edges, the way glass rims catch light. */
+.border-\[\#242833\] { border-color: rgba(255, 255, 255, 0.1); }
+.border-\[\#2A2F3C\] { border-color: rgba(255, 255, 255, 0.15); }
+.border-\[\#273245\] { border-color: rgba(255, 255, 255, 0.12); }
+
+/* Deep soft shadow for the floating bars (mini player + bottom nav),
+   so they hover over the scrolling library like a glass dock. */
+.glass-bar {
+  box-shadow:
+    0 20px 44px -16px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ---- Quality pass: touch + motion polish ---- */
+/* No tap highlight flash, no double-tap zoom delay on controls. */
+button, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* One consistent, soft micro-transition on every control instead of
+   each button inventing its own timing. */
+@media (prefers-reduced-motion: no-preference) {
+  button, [role="button"] {
+    transition:
+      transform 0.16s ease,
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      color 0.22s ease,
+      opacity 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+}
+/* Visible keyboard focus in the app's gold, everywhere. */
+:focus-visible {
+  outline: 2px solid rgba(216, 185, 138, 0.65);
+  outline-offset: 2px;
+}
+::selection { background: rgba(216, 185, 138, 0.35); }
+/* Scrollable screens keep their momentum and never chain-scroll the
+   page behind them. */
+main { overscroll-behavior: contain; }
+
+/* Phase 36: ONE design for every play/pause button in the app (user:
+   «كل ازرار التشغيل والايقاف يبقي شكلهم حلو»). They used to be plain
+   white circles and pills with a hard white glow, hand-rolled in a
+   dozen near-identical variants. Now every play or pause control —
+   the full player's main button, the mini player, narration, the
+   radio, the ambient cards, episode / bookmark / resume buttons and
+   every «تشغيل» pill — wears the app's gold: a soft vertical gold
+   gradient, a warm ink glyph, a gentle gold-tinted shadow and a
+   glassy top highlight. `.play-btn-idle` is the resting state of the
+   ambient cards' round toggle: dark gold-tinted glass with a gold
+   glyph, calm until that sound is switched on. */
+.play-btn {
+  background-image: linear-gradient(160deg, #F2DFAF 0%, #D8B98A 55%, #C2A068 100%);
+  color: #1B1407;
+  box-shadow:
+    0 12px 26px -12px rgba(216, 185, 138, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(96, 70, 24, 0.28);
+}
+/* Phase 38: fixed-geometry controls opt out of the base layer's
+   min-height: 2rem. That rule is a touch-target floor for ordinary
+   buttons, but on controls whose height is part of their design —
+   toggle switches (26–30px), the 22–24px round icon buttons on
+   tiles and in search fields, sheet close buttons, the player's
+   drag handle — it silently stretched the box to 32px while the
+   inner knob/icon stayed pinned to the top, leaving dead space
+   underneath (the user's circled screenshot: the switch knob
+   «مزنوقة فوق» exactly like the old sliders). Unlayered CSS wins
+   over the @layer base rule, so this one class restores the exact
+   declared height wherever a control's geometry is deliberate. */
+.ctrl-fixed { min-height: 0; }
+
+.play-btn-idle {
+  background-color: rgba(216, 185, 138, 0.09);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 60%);
+  border: 1px solid rgba(216, 185, 138, 0.38);
+  color: #D8B98A;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
