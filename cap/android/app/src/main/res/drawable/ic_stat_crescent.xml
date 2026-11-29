@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Notification small icon (v15): a crescent cradling sound-wave bars,
+  echoing the app's crescent-with-waves launcher logo, miniaturised.
+
+  Android notification small icons are rendered from the ALPHA channel
+  only (a white silhouette on transparency; the system tints it), so
+  this is deliberately a simple, bold monochrome mark that stays
+  legible at 24dp: a thick crescent on the left and three vertical
+  wave bars of varying height on the right.
+
+  The crescent is one path with evenOdd fill: an outer circle minus an
+  offset inner circle (fillType=evenOdd needs API 24+, which is the
+  app's minSdk).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crescent: outer circle (c 9,12 r 7.2) minus inner circle (c 12.2,9.8 r 5.9) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M1.8,12 a7.2,7.2 0 1,1 14.4,0 a7.2,7.2 0 1,1 -14.4,0 Z M6.3,9.8 a5.9,5.9 0 1,1 11.8,0 a5.9,5.9 0 1,1 -11.8,0 Z" />
+    <!-- Sound-wave bars: round-capped strokes, short / tall / short -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M17.4,10.4 L17.4,13.6" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M19.8,8.8 L19.8,15.2" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M22.2,10.4 L22.2,13.6" />
+</vector>
