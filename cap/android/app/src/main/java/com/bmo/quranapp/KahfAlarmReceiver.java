@@ -1,0 +1,87 @@
+package com.bmo.quranapp;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+
+/**
+ * Fires the Friday Al-Kahf reminder armed by KahfScheduler (v16).
+ *
+ * The notification lives on its own channel (kahf_reminder) whose sound
+ * is a short, soft birdsong clip shipped in res/raw (kahf_birds.ogg —
+ * a Common Blackbird song excerpt, CC BY 4.0; see CREDITS.md). A fresh
+ * channel id matters: Android freezes a channel's sound at creation, so
+ * the sound can only ever take effect on a channel that was created
+ * with it. Importance is DEFAULT — high enough for the sound to play,
+ * without heads-up intrusion.
+ *
+ * Tapping the notification opens MainActivity with EXTRA_OPEN_KAHF;
+ * MainActivity forwards the flag to the web layer
+ * (window.__quranifyOpenKahf + a quranify:open-kahf event), which loads
+ * Surah 18 PAUSED in the last-used reciter's voice. No audio or
+ * recitation ever starts from the notification itself — the only sound
+ * is the notification's own birdsong clip.
+ */
+public class KahfAlarmReceiver extends BroadcastReceiver {
+
+    public static final String ACTION_KAHF = "com.bmo.quranapp.kahf.REMIND";
+
+    private static final String CHANNEL_ID = "kahf_reminder";
+    private static final int NOTIFICATION_ID = 3100;
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent == null || !ACTION_KAHF.equals(intent.getAction())) return;
+        postNotification(context);
+        // Chain: arm next Friday's alarm right away.
+        KahfScheduler.reschedule(context);
+    }
+
+    private void postNotification(Context context) {
+        NotificationManager nm =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Uri sound = Uri.parse("android.resource://" + context.getPackageName()
+                + "/" + R.raw.kahf_birds);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && nm.getNotificationChannel(CHANNEL_ID) == null) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID, "تذكير سورة الكهف", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("تذكير صباح الجمعة بسورة الكهف، بصوت عصافير هادئ");
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            channel.setSound(sound, attrs);
+            nm.createNotificationChannel(channel);
+        }
+
+        Intent openApp = new Intent(context, MainActivity.class);
+        openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        openApp.putExtra(MainActivity.EXTRA_OPEN_KAHF, true);
+        PendingIntent contentIntent = PendingIntent.getActivity(context, 44, openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Notification.Builder builder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? new Notification.Builder(context, CHANNEL_ID)
+                : new Notification.Builder(context);
+        builder.setContentTitle("سورة الكهف")
+                .setContentText("يوم الجمعة — اضغط لفتح السورة جاهزة للتشغيل")
+                .setSmallIcon(R.drawable.ic_stat_crescent)
+                .setContentIntent(contentIntent)
+                .setAutoCancel(true);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Pre-O there are no channels: set the sound on the notification.
+            builder.setSound(sound);
+            builder.setPriority(Notification.PRIORITY_DEFAULT);
+        }
+        nm.notify(NOTIFICATION_ID, builder.build());
+    }
+}
