@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Media notification transport buttons (v8): PendingIntents
+             from PlaybackService's media-style notification land here and
+             are forwarded to the web player via QuranifyNative. -->
+        <receiver
+            android:name=".MediaActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.bmo.quranapp.media.PLAY" />
+                <action android:name="com.bmo.quranapp.media.PAUSE" />
+                <action android:name="com.bmo.quranapp.media.NEXT" />
+                <action android:name="com.bmo.quranapp.media.PREV" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Home-screen widget (v10): Ayah of the Day + last surah with
+             a play/pause button. Exported so the launcher's widget host
+             can deliver APPWIDGET_UPDATE; the widget only ever renders
+             the app's own cached data, so this is safe. -->
+        <receiver
+            android:name=".QuranifyWidgetProvider"
+            android:label="Quranify — آية اليوم"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- Widget play/pause button target (v10). -->
+        <receiver
+            android:name=".WidgetActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.bmo.quranapp.widget.TOGGLE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Prayer reminder alarms (v10): fired only by our own
+             AlarmManager PendingIntents. -->
+        <receiver
+            android:name=".PrayerAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Friday Al-Kahf reminder (v16): fired only by our own
+             AlarmManager PendingIntent; posts the birdsong-sound
+             notification and re-arms for the following Friday. -->
+        <receiver
+            android:name=".KahfAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Salawat reminder chain (v16): fired only by our own
+             AlarmManager PendingIntent; posts the voiced reminder and
+             re-arms for the next interval. -->
+        <receiver
+            android:name=".SalawatAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Re-arms prayer alarms after reboot / app update (v10).
+             BOOT_COMPLETED is a protected, system-only broadcast. -->
+        <receiver
+            android:name=".QuranifyBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Background playback (v6): foreground service of mediaPlayback
+         type keeps the process alive while the WebView plays audio with
+         the app backgrounded / screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Prayer reminders (v10): exact alarms 5 minutes before each
+         prayer, re-armed on boot. USE_EXACT_ALARM is granted at install
+         on Android 13+ for alarm/reminder apps; SCHEDULE_EXACT_ALARM is
+         the Android 12 variant the user can grant. Without either, the
+         scheduler degrades to inexact alarms. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- In-app update sheet (v23 / 0.3.0): lets the native installer
+         bridge hand the downloaded release APK to the system package
+         installer. The install itself always goes through the system
+         installer UI (and the per-app "unknown sources" grant on
+         Android 8+); nothing ever installs silently. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

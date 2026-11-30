@@ -1,0 +1,811 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Amiri+Quran&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #05060A;
+  --phone: #07080D;
+  --surface: #07080D;
+  --card: #14161D;
+  --card2: #1B1E27;
+  --line: #242833;
+  --text: #F5F0E6;
+  --muted: #A8A094;
+  --dim: #A8A094;
+  --gold: #D8B98A;
+  --gold-soft: #C9B795;
+  --blue: #5B8DEF;
+  --green: #3ECF7A;
+  --border: #242833;
+  --accent: #D8B98A;
+  --radius: 18px;
+  /* Liquid Glass strength multiplier, 0–1 (1 = the design's
+     full-strength glass, 0 = fully clear). The Settings slider
+     (pref setting:glassTransparency — the transparency percent
+     itself) rewrites this variable live from App.tsx as
+     (1 − transparency)². EVERY part of the glass recipe below
+     scales with it — the fill alpha, the white sheen gradient,
+     the top highlight AND the backdrop blur — so raising the
+     transparency genuinely clears the glass (thinner fill, no
+     milky film, less frost) instead of only shifting its tint,
+     which is all a fill-only multiplier ever did (Phase 45 fix:
+     the user dragged the slider and saw colours change but the
+     glass never actually became transparent). */
+  --glass-opacity: 1;
+  --space-surface: var(--card);
+  --space-surface-alt: var(--card2);
+  --space-muted: var(--muted);
+  --space-border: var(--line);
+  --space-accent: var(--gold);
+}
+
+html, body {
+  background-color: #05060A;
+  /* 0.3.0 Phase 4: the night ambience also lives OUTSIDE the app
+     column (the user: the glass «شغال بس مش شغال برا») — the same
+     soft gold/green glows as .app-ambient, fixed to the viewport so
+     the area around the app is lit night, not flat black. */
+  background-image:
+    radial-gradient(700px 500px at 88% -6%, rgba(216, 185, 138, 0.07) 0%, transparent 65%),
+    radial-gradient(720px 540px at 6% 108%, rgba(96, 122, 74, 0.06) 0%, transparent 65%);
+  background-attachment: fixed;
+  color: var(--text);
+  /* 0.3.0 Phase 4: the UI face is IBM Plex Sans Arabic (300–700)
+     everywhere; Amiri Quran remains ONLY for Quranic text. */
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* The app must hug the real screen width on every phone: nothing may
+     ever push the page into horizontal scrolling. */
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* Titles/names wrap onto a second line instead of being cut with "…"
+   on narrow phones (replaces Tailwind's truncate across the app). */
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.font-quran { font-family: "Amiri Quran", "IBM Plex Sans Arabic", serif; }
+.font-ui { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Phase 29: NO visible scrollbars anywhere in the app — page, screens,
+   sheets, panels, every scrollable container. The browser's default
+   white/grey bar (which in RTL sits on the LEFT edge) made the app
+   feel like a web page inside a browser; the user asked for it gone
+   for good. Scrolling itself keeps working normally everywhere —
+   only the bar's chrome is hidden. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Phase 34: the old .mix-range native-input sliders are gone. The
+   base layer gives every input min-height:2rem, which stretched the
+   4px range track into a fat 32px pill with the thumb stranded at
+   its top corner — the broken look in the user's screenshot («فيه
+   جزء فاضي تحت ومزنوقة فوق»). All sliders (ambient levels, master
+   volume, player volume, sync calibration, mushaf pages) are now the
+   MixSlider component in App.tsx: a drawn 6px track + centred 16px
+   thumb inside a 26px touch lane, identical in every browser. */
+
+/* Phase 53 (0.3.0 Phase 2 — performance): rows of long, plain lists
+   (reciter list, search results, adhkar cards) let the browser skip
+   layout/paint for content far outside the scroll viewport.
+   contain-intrinsic-size:auto keeps the real height once a row has
+   rendered, so the scrollbar never jumps. NEVER apply this to a row
+   that hosts an overflowing dropdown (paint containment would clip
+   it) or to the player's verse rows (the follow-scroll measures
+   their rects). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}
+
+/* 0.3.0 Glow Highlight (user: «خلي الكلمه تتنور بدل ما بتعمل عليها
+   مربع أصفر»): the active word carries NO box, background, border
+   or underline any more — the word ITSELF lights up: a brighter
+   warm-gold ink from the #D8B98A family plus a soft multi-layer
+   text-shadow halo around the glyphs. Only color + text-shadow
+   transition (180ms), so the word's size/weight never change and
+   line wrapping can never jump. Line mode speaks the same
+   language: the active verse's text glows gently instead of
+   sitting on a background block. Reduced motion: the glow still
+   applies (it is state, not motion) but switches instantly. */
+.word-glow {
+  color: #FFEDBE;
+  text-shadow:
+    0 0 5px rgba(240, 217, 172, 0.55),
+    0 0 16px rgba(216, 185, 138, 0.38),
+    0 0 34px rgba(216, 185, 138, 0.2);
+}
+.line-glow {
+  color: #FFEAC8;
+  text-shadow:
+    0 0 10px rgba(216, 185, 138, 0.28),
+    0 0 26px rgba(216, 185, 138, 0.14);
+}
+.word-glow, .line-glow {
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-glow, .line-glow { transition: none; }
+}
+
+/* Tafsir body fade-in when the source or ayah changes */
+@keyframes tafsir-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tafsir-fade { animation: tafsir-fade 0.3s ease; }
+
+/* Phase 8: soft rise-in for the full player / sounds screen / artwork */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-rise { animation: rise-in 0.32s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise { animation: none; }
+  .tafsir-fade { animation: none; }
+}
+
+/* Phase 17: soft screen transitions between tabs / overlays */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-screen { animation: screen-in 0.24s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.anim-sheet { animation: sheet-in 0.26s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-screen, .anim-sheet { animation: none; }
+}
+
+
+/* Phase 20: after a horizontal cover swipe switches surah, the new
+   cover slides in from the side opposite the swipe (next comes from
+   the right after a leftward swipe, previous from the left). */
+@keyframes cover-in-right {
+  from { opacity: 0; transform: translateX(64px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cover-in-left {
+  from { opacity: 0; transform: translateX(-64px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.cover-in-from-right { animation: cover-in-right 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.cover-in-from-left { animation: cover-in-left 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .cover-in-from-right, .cover-in-from-left { animation: none; }
+}
+
+/* Phase 40: calm motion inside the full player.
+   (a) REMOVED in Phase 41b (quality correction): the play/pause
+   artwork breathing (.cover-scale scale(0.93) ↔ scale(1)) is gone —
+   the user wants the centre cover COMPLETELY still; all motion now
+   lives in the .amb-field backdrop layers (Phase 41 below). The
+   pulsing .player-halo behind the cover went with it; the glow
+   behind the cover is now a static tint at fixed opacity.
+   (b) Surah-change backdrop cross-fade: each new surah's tinted
+   backdrop layer mounts over the previous one and fades in
+   (bg-layer-in) instead of the tint swapping in one frame. */
+@keyframes bg-layer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.bg-layer-in { animation: bg-layer-in 1.5s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .bg-layer-in { animation: none; }
+}
+
+/* Phase 41: the player's LIVING background (user: «الخلفيه الي ورا
+   هي الي تتحرك، الالوان الي ورا بتتحرك ذي apple music... ذي فديو
+   ف الخلفيه»). The motion moves OUT of the artwork — the centre
+   cover no longer floats — and INTO the backdrop: three large,
+   heavily blurred colour fields derived from the surah's own cover
+   palette drift slowly against each other on long offset cycles
+   (27s / 34s / 41s), so the colours behind the player keep
+   travelling like Apple Music's animated album backdrop — a slow
+   video of colour, never a distraction. Transform-only animation
+   (GPU-cheap), frozen under reduced-motion. Colours arrive as the
+   --amb-a/--amb-b/--amb-c custom properties set inline per surah. */
+.amb-field { position: absolute; inset: 0; overflow: hidden; }
+.amb-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  will-change: transform;
+}
+.amb-blob-a {
+  width: 88%;
+  height: 54%;
+  inset-inline-start: -12%;
+  top: -14%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-a) 0%, transparent 68%);
+  opacity: 0.8;
+  animation: amb-drift-a 27s ease-in-out infinite alternate;
+}
+.amb-blob-b {
+  width: 82%;
+  height: 50%;
+  inset-inline-end: -16%;
+  top: 12%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-b) 0%, transparent 68%);
+  opacity: 0.6;
+  animation: amb-drift-b 34s ease-in-out infinite alternate;
+}
+.amb-blob-c {
+  width: 96%;
+  height: 54%;
+  inset-inline-start: 2%;
+  bottom: -22%;
+  background: radial-gradient(circle at 50% 50%, var(--amb-c) 0%, transparent 70%);
+  opacity: 0.55;
+  animation: amb-drift-c 41s ease-in-out infinite alternate;
+}
+@keyframes amb-drift-a {
+  from { transform: translate3d(-3%, 0, 0) scale(1); }
+  to { transform: translate3d(11%, 7%, 0) scale(1.16); }
+}
+@keyframes amb-drift-b {
+  from { transform: translate3d(4%, 2%, 0) scale(1.08); }
+  to { transform: translate3d(-9%, 9%, 0) scale(0.94); }
+}
+@keyframes amb-drift-c {
+  from { transform: translate3d(0, 3%, 0) scale(0.96); }
+  to { transform: translate3d(-6%, -5%, 0) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amb-blob { animation: none; }
+}
+
+/* Phase 31: tiny equalizer bars marking a background sound that is
+   actually playing (ambient screen chips + now-playing strip). Pure
+   CSS, transform-only, and frozen under reduced-motion. */
+@keyframes amb-eq-bounce {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+.amb-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.amb-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: amb-eq-bounce 0.9s ease-in-out infinite;
+}
+.amb-eq i:nth-child(2) { animation-delay: 0.22s; }
+.amb-eq i:nth-child(3) { animation-delay: 0.45s; }
+.amb-eq i:nth-child(4) { animation-delay: 0.12s; }
+@media (prefers-reduced-motion: reduce) {
+  .amb-eq i { animation: none; transform: scaleY(0.7); }
+}
+
+/* Phase 21: a turned mushaf page settles in with a soft fade. */
+@keyframes mushaf-page-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+.mushaf-page-in { animation: mushaf-page-in 0.28s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-page-in { animation: none; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+  button { cursor: pointer; }
+}
+
+/* =====================================================================
+   Liquid Glass redesign + quality pass.
+   The app's surfaces are built from a small set of hex utility classes
+   (cards #14161D, raised #1B1E27, bars/sheets #101218, popovers #1E222C,
+   hairlines #242833/#2A2F3C/#273245). Those utilities live in Tailwind's
+   cascade layer; the unlayered rules below therefore win over them and
+   re-skin every surface app-wide as frosted glass — translucent fill,
+   a soft top sheen, backdrop blur + saturation — over the ambient lit
+   backdrop (.app-ambient) so the glass has something to refract.
+   ===================================================================== */
+
+/* Ambient backdrop for the app column — Phase 52 (preview
+   alignment): the approved design preview's backdrop, verbatim in
+   spirit: a deeper night base (#05060A) with ONE soft warm-gold
+   glow at the top and ONE faint green glow at the bottom, nothing
+   else. The old blue/purple wash is gone; the glass surfaces below
+   refract this calm light exactly like the preview's screens. */
+.app-ambient {
+  background-color: #05060A;
+  background-image:
+    radial-gradient(600px 430px at 88% -6%, rgba(216, 185, 138, 0.13) 0%, transparent 65%),
+    radial-gradient(640px 470px at 6% 108%, rgba(96, 122, 74, 0.12) 0%, transparent 65%),
+    linear-gradient(180deg, #07080D 0%, #05060A 55%, #05060A 100%);
+}
+
+/* Phase 52 (preview alignment): the glass recipes now carry the
+   preview's exact values at the slider's baseline (--glass-opacity
+   = 1, i.e. transparency 0): a whisper of white fill (2.8% cards /
+   4.5% raised), NO sheen gradient, NO inset highlight, blur 8px and
+   saturate 1.15 — the background shows through clearly, almost no
+   frost. The floating bars (tab bar, mini player, sheets) take the
+   preview dock's recipe instead: a dark tint at 36–42%, blur 9px,
+   the same 1.15 saturation. Every term still scales with
+   var(--glass-opacity) (Phase 45), so the Settings transparency
+   slider keeps clearing the glass exactly as before — the preview
+   is simply the baseline it now moves around. */
+
+/* 0.3.0 Phase 4 (user directive: «ظبط الـ Liquid Glass يبقى على كل
+   حاجة»): the glass is now ONE named system. Each recipe below is a
+   single declaration block shared by (a) the legacy hex utility it
+   re-skins and (b) a semantic class new surfaces use directly —
+   .glass-dock — so no
+   component copy-pastes its own glass ever again, and EVERY surface
+   (cards, grouped lists, dock, sheets, player panels, chips, hero
+   overlay buttons, translucent variants like bg-[#14161D]/90) runs
+   the same recipe on the same --glass-opacity variable the Settings
+   slider drives. Blur stays modest (8–11px) and grouped lists put
+   the filter on the ONE container, never per row, so scrolling
+   stays smooth. Photographic stages (surah covers, reciter hero,
+   story art) are imagery, not surfaces; their overlay controls are
+   glass like everything else. */
+
+/* Cards — the everyday glass surface (preview .glass). */
+.bg-\[\#14161D\] {
+  background-color: rgba(255, 255, 255, calc(0.028 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+}
+
+/* Raised glass — inner tiles, chips, icon buttons (preview
+   --glass-strong). */
+.bg-\[\#1B1E27\] {
+  background-color: rgba(255, 255, 255, calc(0.045 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+}
+.bg-\[\#1B1E27\]\/95 {
+  background-color: rgba(255, 255, 255, calc(0.06 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+}
+
+/* Floating bars + sheets — the preview dock recipe: dark glass,
+   rgba(22,22,27,.36)-family, blur 9px, soft drop shadow via
+   .glass-bar. Sheets sit a touch denser (.48) so their text stays
+   crisp over scrolling content. */
+.bg-\[\#101218\], .glass-dock {
+  background-color: rgba(20, 21, 28, calc(0.42 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+}
+.bg-\[\#101218\]\/95 {
+  background-color: rgba(20, 21, 28, calc(0.48 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+}
+
+/* Popovers / menus — denser glass so text stays crisp over content. */
+.bg-\[\#1E222C\] {
+  background-color: rgba(22, 23, 31, calc(0.72 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(120%);
+  backdrop-filter: blur(calc(11px * var(--glass-opacity))) saturate(120%);
+}
+
+/* 0.3.0 Phase 4 — the stragglers join the system: translucent
+   variants of the card hexes (player volume panel /90, a dimmed
+   card /60, a raised tile /80), the white-alpha fills the player
+   used for its top pill / gear / chips, and the dark scrim buttons
+   floating over the reciter hero photo. All take the dock or raised
+   recipe on the same --glass-opacity variable — no flat surface is
+   left outside the system. */
+.bg-\[\#14161D\]\/90, .bg-\[\#14161D\]\/60 {
+  background-color: rgba(20, 21, 28, calc(0.48 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+}
+.bg-\[\#1B1E27\]\/80 {
+  background-color: rgba(255, 255, 255, calc(0.06 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+}
+.bg-white\/\[0\.07\], .bg-white\/\[0\.05\], .bg-white\/\[0\.028\] {
+  background-color: rgba(255, 255, 255, calc(0.045 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(8px * var(--glass-opacity))) saturate(115%);
+}
+.bg-\[\#0A0B0F\]\/30 {
+  background-color: rgba(20, 21, 28, calc(0.42 * var(--glass-opacity)));
+  -webkit-backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+  backdrop-filter: blur(calc(9px * var(--glass-opacity))) saturate(115%);
+}
+
+/* Fills that stay flat: skeleton loaders and the progress-bar
+   tracks — translucent light instead of opaque grey (preview track
+   = rgba(255,255,255,.10)). */
+.bg-\[\#232833\] { background-color: rgba(255, 255, 255, 0.09); }
+.bg-\[\#262B36\] { background-color: rgba(255, 255, 255, 0.1); }
+
+/* Hairlines — the preview's stroke: rgba(255,255,255,.07), with the
+   two stronger hairlines a step up. */
+.border-\[\#242833\] { border-color: rgba(255, 255, 255, 0.07); }
+.border-\[\#2A2F3C\] { border-color: rgba(255, 255, 255, 0.1); }
+.border-\[\#273245\] { border-color: rgba(255, 255, 255, 0.09); }
+
+/* Text tiers — the preview's warm ink ramp, mapped onto the app's
+   muted/secondary hex utilities: soft = rgba(245,240,230,.62),
+   faint = rgba(245,240,230,.55), secondary-bright ≈ .85.
+   0.3.0 Phase 5 (Web Design Guidelines audit): the faint tier was
+   .38, which MEASURES 3.18:1 on the app background and 2.84:1 on a
+   card — below the WCAG AA 4.5:1 floor for the small text that uses
+   it (captions, placeholders, meta labels). Raised to .55, which
+   measures 5.65:1 on the background, 5.42:1 on glass and 5.04:1 on
+   the flat card colour, so the tier passes AA on every surface it
+   renders on. The three raw hexes that bypassed the tier system
+   (#5B6274, #5C6373, #5A6B7E — measured 3.32 / 3.36 / 3.70:1) are
+   mapped onto the same raised ink, in their placeholder variants
+   too. */
+.text-\[\#8F95A6\] { color: rgba(245, 240, 230, 0.62); }
+.text-\[\#A9B0C0\] { color: rgba(245, 240, 230, 0.62); }
+.text-\[\#5C6274\] { color: rgba(245, 240, 230, 0.55); }
+.text-\[\#5B6274\] { color: rgba(245, 240, 230, 0.55); }
+.text-\[\#5C6373\] { color: rgba(245, 240, 230, 0.55); }
+.text-\[\#5A6B7E\] { color: rgba(245, 240, 230, 0.55); }
+.placeholder\:text-\[\#5C6274\]::placeholder { color: rgba(245, 240, 230, 0.55); }
+.placeholder\:text-\[\#5B6274\]::placeholder { color: rgba(245, 240, 230, 0.55); }
+.placeholder\:text-\[\#5C6373\]::placeholder { color: rgba(245, 240, 230, 0.55); }
+.text-\[\#C9CEDC\] { color: rgba(245, 240, 230, 0.85); }
+
+/* The preview dock's shadow for the floating bars (mini player +
+   bottom nav): one soft drop, no inset highlight. */
+.glass-bar {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+}
+
+/* ---- Quality pass: touch + motion polish ---- */
+/* No tap highlight flash, no double-tap zoom delay on controls. */
+button, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* One consistent, soft micro-transition on every control instead of
+   each button inventing its own timing. */
+@media (prefers-reduced-motion: no-preference) {
+  button, [role="button"] {
+    transition:
+      transform 0.16s ease,
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      color 0.22s ease,
+      opacity 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+}
+/* Visible keyboard focus in the app's gold, everywhere. */
+:focus-visible {
+  outline: 2px solid rgba(216, 185, 138, 0.65);
+  outline-offset: 2px;
+}
+::selection { background: rgba(216, 185, 138, 0.35); }
+/* Scrollable screens keep their momentum and never chain-scroll the
+   page behind them. */
+main { overscroll-behavior: contain; }
+
+/* Phase 36: ONE design for every play/pause button in the app (user:
+   «كل ازرار التشغيل والايقاف يبقي شكلهم حلو»). They used to be plain
+   white circles and pills with a hard white glow, hand-rolled in a
+   dozen near-identical variants. Now every play or pause control —
+   the full player's main button, the mini player, narration, the
+   radio, the ambient cards, episode / bookmark / resume buttons and
+   every «تشغيل» pill — wears the app's gold: a soft vertical gold
+   gradient, a warm ink glyph, a gentle gold-tinted shadow and a
+   glassy top highlight. `.play-btn-idle` is the resting state of the
+   ambient cards' round toggle: dark gold-tinted glass with a gold
+   glyph, calm until that sound is switched on. */
+.play-btn {
+  /* Phase 52: the preview's .gold-btn, verbatim — gradient stops,
+     warm ink glyph and shadow. */
+  background-image: linear-gradient(160deg, #F0D9AC 0%, #D8B98A 52%, #B8935A 100%);
+  color: #221806;
+  box-shadow:
+    0 10px 24px rgba(216, 185, 138, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+/* Phase 38: fixed-geometry controls opt out of the base layer's
+   min-height: 2rem. That rule is a touch-target floor for ordinary
+   buttons, but on controls whose height is part of their design —
+   toggle switches (26–30px), the 22–24px round icon buttons on
+   tiles and in search fields, sheet close buttons, the player's
+   drag handle — it silently stretched the box to 32px while the
+   inner knob/icon stayed pinned to the top, leaving dead space
+   underneath (the user's circled screenshot: the switch knob
+   «مزنوقة فوق» exactly like the old sliders). Unlayered CSS wins
+   over the @layer base rule, so this one class restores the exact
+   declared height wherever a control's geometry is deliberate. */
+.ctrl-fixed { min-height: 0; }
+
+/* 0.3.0 Phase 5 (Web Design Guidelines audit): every interactive
+   element gets a ≥44px touch target. Ordinary controls take a real
+   44px minimum height (and width, so round icon buttons stay round
+   when they grow) — this lifts the app's many 32/34/38/40/42px icon
+   buttons, chips and tabs to the platform guideline size. The
+   deliberate fixed-geometry controls (.ctrl-fixed: switches,
+   steppers, tile-corner buttons) keep their approved visuals and
+   instead grow an invisible 44px hit area via ::after, as do the
+   two thin slider lanes that opt in with .hit44 (MixSlider's 26px
+   lane, the player's 20px seek lane) — their drawn tracks do not
+   move a pixel. Unlayered, so it wins over the utilities and the
+   base-layer 2rem floor exactly like the glass re-skin. */
+button:not(.ctrl-fixed),
+select:not(.ctrl-fixed),
+summary:not(.ctrl-fixed),
+input:not([type="checkbox"]):not([type="radio"]):not(.ctrl-fixed) {
+  min-height: 44px;
+}
+button:not(.ctrl-fixed) { min-width: 44px; }
+button.ctrl-fixed::after,
+.hit44::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+}
+
+.play-btn-idle {
+  /* Phase 52: the preview's gold-outline pill recipe (its follow
+     button): flat gold tint, half-strength gold rim, no sheen. */
+  background-color: rgba(216, 185, 138, 0.1);
+  border: 1px solid rgba(216, 185, 138, 0.5);
+  color: #D8B98A;
+}
+
+/* =====================================================================
+   0.3.0 Customization Center — the presentation variables.
+   App.tsx mirrors the user's saved choices onto <html> as
+   data-accent / data-density / data-cards / data-radius /
+   data-motion; every rule below is keyed off those attributes.
+   Defaults (classic / comfortable / standard / standard / full)
+   carry NO overrides, so the untouched app is pixel-identical
+   to the approved design. These rules are unlayered, so they win
+   over Tailwind's layered utilities exactly like the glass
+   re-skin above.
+   ===================================================================== */
+
+/* ---- Accent presets: a curated warm/gold family only (no free
+   colour picker — the user's rule). Each preset re-skins the
+   gold utilities, the alpha tints via color-mix, the .play-btn
+   gradient, the idle pill and the word glow. ---- */
+/* رملي دافئ — #C6A15B */
+html[data-accent="sand"] { --gold: #C6A15B; --accent: #C6A15B; }
+html[data-accent="sand"] .bg-\[\#D8B98A\] { background-color: #C6A15B; }
+html[data-accent="sand"] .text-\[\#D8B98A\] { color: #C6A15B; }
+html[data-accent="sand"] .border-\[\#D8B98A\] { border-color: #C6A15B; }
+html[data-accent="sand"] .bg-\[\#D8B98A\]\/5 { background-color: color-mix(in oklab, #C6A15B 5%, transparent); }
+html[data-accent="sand"] .bg-\[\#D8B98A\]\/10 { background-color: color-mix(in oklab, #C6A15B 10%, transparent); }
+html[data-accent="sand"] .bg-\[\#D8B98A\]\/12 { background-color: color-mix(in oklab, #C6A15B 12%, transparent); }
+html[data-accent="sand"] .bg-\[\#D8B98A\]\/15 { background-color: color-mix(in oklab, #C6A15B 15%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/20 { border-color: color-mix(in oklab, #C6A15B 20%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/25 { border-color: color-mix(in oklab, #C6A15B 25%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/30 { border-color: color-mix(in oklab, #C6A15B 30%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/35 { border-color: color-mix(in oklab, #C6A15B 35%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/40 { border-color: color-mix(in oklab, #C6A15B 40%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/45 { border-color: color-mix(in oklab, #C6A15B 45%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/50 { border-color: color-mix(in oklab, #C6A15B 50%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/55 { border-color: color-mix(in oklab, #C6A15B 55%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/60 { border-color: color-mix(in oklab, #C6A15B 60%, transparent); }
+html[data-accent="sand"] .border-\[\#D8B98A\]\/70 { border-color: color-mix(in oklab, #C6A15B 70%, transparent); }
+/* Phase 5: at 70% the sand accent's /70 text measured 4.44:1 —
+   a hair under the AA 4.5:1 floor for small text; 80% measures
+   5.56:1. Only this one variant changes; the other presets'
+   /70 text already measures ≥5.4:1. */
+html[data-accent="sand"] .text-\[\#D8B98A\]\/70 { color: color-mix(in oklab, #C6A15B 80%, transparent); }
+html[data-accent="sand"] .bg-\[linear-gradient\(90deg\,\#B8935A\,\#D8B98A\)\] { background-image: linear-gradient(90deg, #9A7838, #C6A15B); }
+html[data-accent="sand"] .play-btn {
+  background-image: linear-gradient(160deg, #DEC08A 0%, #C6A15B 52%, #9A7838 100%);
+  box-shadow: 0 10px 24px rgba(198, 161, 91, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+html[data-accent="sand"] .play-btn-idle {
+  background-color: rgba(198, 161, 91, 0.1);
+  border-color: rgba(198, 161, 91, 0.5);
+  color: #C6A15B;
+}
+html[data-accent="sand"] .word-glow {
+  color: #F5E3B8;
+  text-shadow: 0 0 5px rgba(222, 192, 138, 0.55), 0 0 16px rgba(198, 161, 91, 0.38), 0 0 34px rgba(198, 161, 91, 0.2);
+}
+html[data-accent="sand"] .line-glow {
+  color: #F7E7C3;
+  text-shadow: 0 0 10px rgba(198, 161, 91, 0.28), 0 0 26px rgba(198, 161, 91, 0.14);
+}
+
+/* كهرماني مشرق — #E0A458 */
+html[data-accent="amber"] { --gold: #E0A458; --accent: #E0A458; }
+html[data-accent="amber"] .bg-\[\#D8B98A\] { background-color: #E0A458; }
+html[data-accent="amber"] .text-\[\#D8B98A\] { color: #E0A458; }
+html[data-accent="amber"] .border-\[\#D8B98A\] { border-color: #E0A458; }
+html[data-accent="amber"] .bg-\[\#D8B98A\]\/5 { background-color: color-mix(in oklab, #E0A458 5%, transparent); }
+html[data-accent="amber"] .bg-\[\#D8B98A\]\/10 { background-color: color-mix(in oklab, #E0A458 10%, transparent); }
+html[data-accent="amber"] .bg-\[\#D8B98A\]\/12 { background-color: color-mix(in oklab, #E0A458 12%, transparent); }
+html[data-accent="amber"] .bg-\[\#D8B98A\]\/15 { background-color: color-mix(in oklab, #E0A458 15%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/20 { border-color: color-mix(in oklab, #E0A458 20%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/25 { border-color: color-mix(in oklab, #E0A458 25%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/30 { border-color: color-mix(in oklab, #E0A458 30%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/35 { border-color: color-mix(in oklab, #E0A458 35%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/40 { border-color: color-mix(in oklab, #E0A458 40%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/45 { border-color: color-mix(in oklab, #E0A458 45%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/50 { border-color: color-mix(in oklab, #E0A458 50%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/55 { border-color: color-mix(in oklab, #E0A458 55%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/60 { border-color: color-mix(in oklab, #E0A458 60%, transparent); }
+html[data-accent="amber"] .border-\[\#D8B98A\]\/70 { border-color: color-mix(in oklab, #E0A458 70%, transparent); }
+html[data-accent="amber"] .text-\[\#D8B98A\]\/70 { color: color-mix(in oklab, #E0A458 70%, transparent); }
+html[data-accent="amber"] .bg-\[linear-gradient\(90deg\,\#B8935A\,\#D8B98A\)\] { background-image: linear-gradient(90deg, #B97F35, #E0A458); }
+html[data-accent="amber"] .play-btn {
+  background-image: linear-gradient(160deg, #F2C184 0%, #E0A458 52%, #B97F35 100%);
+  box-shadow: 0 10px 24px rgba(224, 164, 88, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+html[data-accent="amber"] .play-btn-idle {
+  background-color: rgba(224, 164, 88, 0.1);
+  border-color: rgba(224, 164, 88, 0.5);
+  color: #E0A458;
+}
+html[data-accent="amber"] .word-glow {
+  color: #FFE3B3;
+  text-shadow: 0 0 5px rgba(242, 193, 132, 0.55), 0 0 16px rgba(224, 164, 88, 0.38), 0 0 34px rgba(224, 164, 88, 0.2);
+}
+html[data-accent="amber"] .line-glow {
+  color: #FFE9C4;
+  text-shadow: 0 0 10px rgba(224, 164, 88, 0.28), 0 0 26px rgba(224, 164, 88, 0.14);
+}
+
+/* ذهبي وردي — #D9A08A */
+html[data-accent="rose"] { --gold: #D9A08A; --accent: #D9A08A; }
+html[data-accent="rose"] .bg-\[\#D8B98A\] { background-color: #D9A08A; }
+html[data-accent="rose"] .text-\[\#D8B98A\] { color: #D9A08A; }
+html[data-accent="rose"] .border-\[\#D8B98A\] { border-color: #D9A08A; }
+html[data-accent="rose"] .bg-\[\#D8B98A\]\/5 { background-color: color-mix(in oklab, #D9A08A 5%, transparent); }
+html[data-accent="rose"] .bg-\[\#D8B98A\]\/10 { background-color: color-mix(in oklab, #D9A08A 10%, transparent); }
+html[data-accent="rose"] .bg-\[\#D8B98A\]\/12 { background-color: color-mix(in oklab, #D9A08A 12%, transparent); }
+html[data-accent="rose"] .bg-\[\#D8B98A\]\/15 { background-color: color-mix(in oklab, #D9A08A 15%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/20 { border-color: color-mix(in oklab, #D9A08A 20%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/25 { border-color: color-mix(in oklab, #D9A08A 25%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/30 { border-color: color-mix(in oklab, #D9A08A 30%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/35 { border-color: color-mix(in oklab, #D9A08A 35%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/40 { border-color: color-mix(in oklab, #D9A08A 40%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/45 { border-color: color-mix(in oklab, #D9A08A 45%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/50 { border-color: color-mix(in oklab, #D9A08A 50%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/55 { border-color: color-mix(in oklab, #D9A08A 55%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/60 { border-color: color-mix(in oklab, #D9A08A 60%, transparent); }
+html[data-accent="rose"] .border-\[\#D8B98A\]\/70 { border-color: color-mix(in oklab, #D9A08A 70%, transparent); }
+html[data-accent="rose"] .text-\[\#D8B98A\]\/70 { color: color-mix(in oklab, #D9A08A 70%, transparent); }
+html[data-accent="rose"] .bg-\[linear-gradient\(90deg\,\#B8935A\,\#D8B98A\)\] { background-image: linear-gradient(90deg, #B57A5E, #D9A08A); }
+html[data-accent="rose"] .play-btn {
+  background-image: linear-gradient(160deg, #EFC0AB 0%, #D9A08A 52%, #B57A5E 100%);
+  box-shadow: 0 10px 24px rgba(217, 160, 138, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+html[data-accent="rose"] .play-btn-idle {
+  background-color: rgba(217, 160, 138, 0.1);
+  border-color: rgba(217, 160, 138, 0.5);
+  color: #D9A08A;
+}
+html[data-accent="rose"] .word-glow {
+  color: #FFE4D3;
+  text-shadow: 0 0 5px rgba(239, 192, 171, 0.55), 0 0 16px rgba(217, 160, 138, 0.38), 0 0 34px rgba(217, 160, 138, 0.2);
+}
+html[data-accent="rose"] .line-glow {
+  color: #FFEBDD;
+  text-shadow: 0 0 10px rgba(217, 160, 138, 0.28), 0 0 26px rgba(217, 160, 138, 0.14);
+}
+
+/* ---- Density: compact tightens the app's common spacing
+   utilities one safe step (section margins, card padding, row
+   gaps) — comfortable is the untouched default. ---- */
+html[data-density="compact"] .mt-4 { margin-top: 0.75rem; }
+html[data-density="compact"] .mt-5 { margin-top: 0.875rem; }
+html[data-density="compact"] .mt-6 { margin-top: 1rem; }
+html[data-density="compact"] .mt-8 { margin-top: 1.375rem; }
+html[data-density="compact"] .p-4 { padding: 0.75rem; }
+html[data-density="compact"] .py-3\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+html[data-density="compact"] .gap-3 { gap: 0.5rem; }
+
+/* ---- Card size: the cover/tile dimensions of the Home shelves
+   (playlist + ambient covers 96px, story covers 88px, reciter
+   photo tiles 158px, shelf card widths) step down/up together. ---- */
+html[data-cards="small"] .h-\[96px\] { height: 82px; }
+html[data-cards="small"] .h-\[158px\] { height: 138px; }
+html[data-cards="small"] .h-\[88px\] { height: 76px; }
+html[data-cards="small"] .w-\[168px\] { width: 150px; }
+html[data-cards="small"] .w-\[160px\] { width: 144px; }
+html[data-cards="large"] .h-\[96px\] { height: 112px; }
+html[data-cards="large"] .h-\[158px\] { height: 180px; }
+html[data-cards="large"] .h-\[88px\] { height: 102px; }
+html[data-cards="large"] .w-\[168px\] { width: 186px; }
+html[data-cards="large"] .w-\[160px\] { width: 178px; }
+
+/* ---- Corner radius: the app's card radii (12/14/18/20/24px)
+   soften or round together, inside safe ranges. ---- */
+html[data-radius="soft"] .rounded-\[12px\] { border-radius: 8px; }
+html[data-radius="soft"] .rounded-\[14px\] { border-radius: 9px; }
+html[data-radius="soft"] .rounded-\[18px\] { border-radius: 12px; }
+html[data-radius="soft"] .rounded-\[20px\] { border-radius: 13px; }
+html[data-radius="soft"] .rounded-\[24px\] { border-radius: 16px; }
+html[data-radius="round"] .rounded-\[12px\] { border-radius: 18px; }
+html[data-radius="round"] .rounded-\[14px\] { border-radius: 22px; }
+html[data-radius="round"] .rounded-\[18px\] { border-radius: 26px; }
+html[data-radius="round"] .rounded-\[20px\] { border-radius: 28px; }
+html[data-radius="round"] .rounded-\[24px\] { border-radius: 30px; }
+
+/* ---- Motion levels. "reduced" stills the decorative/living
+   motion (ambient colour fields, screen/sheet entrances, cover
+   cross-fades) and keeps state changes instant; "off" stops
+   every animation and transition. Neither level ever
+   force-enables motion: the prefers-reduced-motion rules above
+   keep applying on top, so the system setting always wins. ---- */
+html[data-motion="reduced"] .amb-blob,
+html[data-motion="reduced"] .anim-screen,
+html[data-motion="reduced"] .anim-sheet,
+html[data-motion="reduced"] .anim-rise,
+html[data-motion="reduced"] .bg-layer-in,
+html[data-motion="reduced"] .cover-in-from-right,
+html[data-motion="reduced"] .cover-in-from-left,
+html[data-motion="reduced"] .mushaf-page-in { animation: none; }
+html[data-motion="reduced"] .amb-eq i { animation: none; transform: scaleY(0.7); }
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Phase 5 (Web Design Guidelines audit): Tailwind's own looping
+   utilities (skeleton pulse, loading spinner) and the smooth-scroll
+   on the player's verse list were outside every motion rule above —
+   neither the system setting nor the Center's "reduced" level
+   stilled them. They now obey both: pulse/spin stop and smooth
+   scrolling becomes instant under prefers-reduced-motion and under
+   data-motion="reduced"; data-motion="off" already kills all
+   animation via the * rule, and its scroll is pinned here too. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-spin { animation: none; }
+  .scroll-smooth { scroll-behavior: auto; }
+}
+html[data-motion="reduced"] .animate-pulse,
+html[data-motion="reduced"] .animate-spin { animation: none; }
+html[data-motion="reduced"] .scroll-smooth,
+html[data-motion="off"] .scroll-smooth { scroll-behavior: auto; }
