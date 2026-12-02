@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget play/pause button (v10): solid gold circle. The framework
+     play/pause glyph drawn on top is dark-on-light by design in the
+     widget layout (light glyph on gold reads fine at small sizes). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#D8B98A" />
+</shape>
