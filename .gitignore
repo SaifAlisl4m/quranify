@@ -1,0 +1,44 @@
+# ─── Signing material — NEVER commit ───
+release/
+*.keystore
+*.jks
+KEYSTORE-INFO.txt
+
+# ─── Local toolchains (JDK / Android SDK downloads) ───
+tools/
+
+# ─── Secrets & environment ───
+.env
+.env.*
+
+# ─── Build outputs ───
+*.apk
+*.aab
+*.idsig
+manual-build/deps/
+manual-build/aars/
+manual-build/out/
+manual-build/classes/
+manual-build/compiled/
+manual-build/dex/
+manual-build/gen/
+manual-build/assets-merged/
+manual-build/cap-res/
+manual-build/*.jar
+manual-build/AndroidManifest.merged.xml
+manual-build/sources.txt
+manual-build/symbols.txt
+manual-build/mapping.txt
+manual-build/r8.log
+cap/android/app/src/main/assets/integrity.json
+
+# ─── Node / Gradle ───
+node_modules/
+.gradle/
+build/
+local.properties
+
+# ─── OS / editor ───
+.DS_Store
+.idea/
+*.iml
